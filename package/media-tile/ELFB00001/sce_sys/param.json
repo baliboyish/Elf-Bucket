@@ -1,0 +1,16 @@
+{
+  "applicationCategoryType": 65536,
+  "contentBadgeType": 2,
+  "titleId": "ELFB00001",
+  "contentId": "IV0000-ELFB00001_00-ELFBUCKET0000001",
+  "conceptId": "10001",
+  "contentVersion": "01.000.000",
+  "masterVersion": "01.00",
+  "deeplinkUri": "http://127.0.0.1:8717/",
+  "localizedParameters": {
+    "defaultLanguage": "en-US",
+    "en-US": {
+      "titleName": "Elf Bucket"
+    }
+  }
+}

@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Elf Bucket</title>
+<style>
+  :root {
+    --bg: #b4b4b8;
+    --surface: #c8c8cc;
+    --panel: #d6d6da;
+    --row: #e2e2e6;
+    --row-alt: #dcdce0;
+    --ink: #1a1a1f;
+    --muted: #4b4b54;
+    --line: #9a9aa2;
+    --hi: #f2f2f5;
+    --lo: #74747c;
+
+    --run-bg: #d9efe4;
+    --run-ink: #145335;
+    --run-bdr: #2d8a5e;
+
+    --info-bg: #dcecf5;
+    --info-ink: #174c6b;
+    --info-bdr: #3f84ab;
+
+    --off-bg: #d8d8de;
+    --off-ink: #3c3c46;
+    --off-bdr: #82828d;
+
+    --pm-bg: #dcecf5; --pm-ink: #174c6b; --pm-bdr: #76a6c2;
+    --hen-bg: #e7e0f5; --hen-ink: #432b75; --hen-bdr: #9e8ac9;
+    --hdd-bg: #f0ead8; --hdd-ink: #5a4718; --hdd-bdr: #b8a36e;
+
+    --btn-bg: #d8d8dc;
+    --stop-bg: #eadede;
+    --stop-ink: #6e2d2d;
+    --stop-bdr: #a05b5b;
+    --focus: #2b7da8;
+
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; background: #a8a8ae; overflow-x: hidden; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.35;
+    width: 100%;
+    max-width: 1440px;
+    min-width: 0;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: clamp(176px, 20vw, 236px) minmax(0, 1fr);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Classic PS1 beveled surfaces */
+  .bevel {
+    background: var(--panel);
+    border-top: 2px solid var(--hi);
+    border-left: 2px solid var(--hi);
+    border-right: 2px solid var(--lo);
+    border-bottom: 2px solid var(--lo);
+  }
+  .bevel-in {
+    background: #ededf0;
+    border-top: 2px solid var(--lo);
+    border-left: 2px solid var(--lo);
+    border-right: 2px solid var(--hi);
+    border-bottom: 2px solid var(--hi);
+  }
+
+  button:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Slim side rail */
+  aside {
+    background: var(--surface);
+    border-right: 2px solid var(--lo);
+    box-shadow: inset -1px 0 0 var(--hi);
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: #4e4e57;
+    border-top: 2px solid #8a8a94;
+    border-left: 2px solid #8a8a94;
+    border-right: 2px solid #26262b;
+    border-bottom: 2px solid #26262b;
+    color: #e4eef5;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: clamp(15px, 1.4vw, 18px);
+    line-height: 1.05;
+    letter-spacing: 0.2px;
+  }
+  .brand .sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .mode-pill {
+    display: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    padding: 3px 6px;
+    background: var(--info-bg);
+    color: var(--info-ink);
+    border: 1px solid var(--info-bdr);
+    text-align: center;
+  }
+  .mode-pill.on { display: block; }
+
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .nav-btn {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: clamp(11px, 1.05vw, 13px);
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    white-space: nowrap;
+    align-items: center;
+    background: var(--btn-bg);
+    border-top: 2px solid var(--hi);
+    border-left: 2px solid var(--hi);
+    border-right: 2px solid var(--lo);
+    border-bottom: 2px solid var(--lo);
+    font-family: var(--sans);
+  }
+  .nav-btn:hover { background: #e3e3e7; }
+  .nav-btn:active {
+    border-top-color: var(--lo);
+    border-left-color: var(--lo);
+    border-right-color: var(--hi);
+    border-bottom-color: var(--hi);
+  }
+  .nav-btn.on {
+    background: #2f5e7a;
+    color: #fff;
+    border-top-color: #5b93b5;
+    border-left-color: #5b93b5;
+    border-right-color: #1c3b4d;
+    border-bottom-color: #1c3b4d;
+  }
+  .nav-btn .cnt {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    background: #c2c2c8;
+    color: var(--ink);
+    border: 1px solid var(--lo);
+  }
+  .nav-btn.on .cnt {
+    background: #1d4157;
+    color: #fff;
+    border-color: #163040;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .stat {
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .stat .num {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .stat .lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+  }
+  .stat.run .num { color: var(--run-ink); }
+  .stat.off .num { color: var(--off-ink); }
+
+  .side-box {
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .side-box strong { color: var(--ink); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .trow { display: flex; gap: 5px; }
+  .trow input {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 7px;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--ink);
+  }
+  .trow button {
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--btn-bg);
+    border-top: 2px solid var(--hi);
+    border-left: 2px solid var(--hi);
+    border-right: 2px solid var(--lo);
+    border-bottom: 2px solid var(--lo);
+    color: var(--ink);
+  }
+
+  .legend {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .legend-row { display: flex; align-items: center; gap: 6px; }
+
+  .side-foot {
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+    line-height: 1.4;
+  }
+
+  /* Main bucket list */
+  main {
+    padding: 12px 14px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .notice {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+    background: var(--info-bg);
+    color: var(--info-ink);
+    border: 1px solid var(--info-bdr);
+  }
+  .notice .mono { font-family: var(--mono); font-size: 11px; }
+
+  /* Section header bars: RUNNING / IDLE & NOT DETECTED */
+  .section {
+    display: flex;
+    flex-direction: column;
+  }
+  .sec-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    border-top: 2px solid var(--hi);
+    border-left: 2px solid var(--hi);
+    border-right: 2px solid var(--lo);
+    border-bottom: 1px solid var(--lo);
+  }
+  .sec-bar.run { background: #3b6f56; color: #f2faf6; border-top-color: #6ca689; border-left-color: #6ca689; }
+  .sec-bar.off { background: #5a5a64; color: #f2f2f5; border-top-color: #8b8b96; border-left-color: #8b8b96; }
+  .sec-bar .left { display: flex; align-items: center; gap: 8px; }
+  .sec-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 7px;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.35);
+  }
+  .sec-hint {
+    font-weight: 400;
+    font-size: 11px;
+    letter-spacing: 0;
+    text-transform: none;
+    opacity: 0.9;
+  }
+
+  .list {
+    border-left: 2px solid var(--lo);
+    border-right: 2px solid var(--lo);
+    border-bottom: 2px solid var(--lo);
+    background: var(--panel);
+    overflow: hidden;
+  }
+
+  /* Compact family row */
+  .grp {
+    border-top: 1px solid var(--line);
+    background: var(--row);
+  }
+  .grp:first-child { border-top: none; }
+  .grp:nth-child(even) { background: var(--row-alt); }
+  .grp.is-running {
+    box-shadow: inset 4px 0 0 var(--run-bdr);
+  }
+  .grp.is-uncertain {
+    box-shadow: inset 4px 0 0 var(--info-bdr);
+  }
+
+  .grp-row {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1.4fr) auto 134px 136px;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    min-width: 0;
+  }
+
+  .exp-btn {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--btn-bg);
+    color: var(--ink);
+    border-top: 1px solid var(--hi);
+    border-left: 1px solid var(--hi);
+    border-right: 1px solid var(--lo);
+    border-bottom: 1px solid var(--lo);
+  }
+
+  .g-title { min-width: 0; }
+  .g-name-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .g-name { font-weight: 700; font-size: 14px; color: var(--ink); }
+  .g-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .srcs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; flex-shrink: 0; justify-content: flex-end; }
+  .src-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    background: #ededf0;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .src-tag.pm { background: var(--pm-bg); color: var(--pm-ink); border-color: var(--pm-bdr); }
+  .src-tag.hen { background: var(--hen-bg); color: var(--hen-ink); border-color: var(--hen-bdr); }
+  .src-tag.hdd { background: var(--hdd-bg); color: var(--hdd-ink); border-color: var(--hdd-bdr); }
+  .src-tag.spread { background: var(--info-bg); color: var(--info-ink); border-color: var(--info-bdr); }
+
+  .status-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border: 1px solid var(--off-bdr);
+    background: var(--off-bg);
+    color: var(--off-ink);
+    white-space: nowrap;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .status-pill.run {
+    background: var(--run-bg);
+    color: var(--run-ink);
+    border-color: var(--run-bdr);
+  }
+  .status-pill.info {
+    background: var(--info-bg);
+    color: var(--info-ink);
+    border-color: var(--info-bdr);
+  }
+
+  .act-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 5px; width: 136px; flex-shrink: 0; }
+  .act-wrap .act { width: 100%; text-align: center; padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; }
+  .act {
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: var(--sans);
+    background: var(--btn-bg);
+    color: var(--ink);
+    border-top: 2px solid var(--hi);
+    border-left: 2px solid var(--hi);
+    border-right: 2px solid var(--lo);
+    border-bottom: 2px solid var(--lo);
+    white-space: nowrap;
+  }
+  .act.start { background: var(--run-bg); color: var(--run-ink); border-color: #6ca689 #266b4a #266b4a #6ca689; }
+  .act.stop { background: var(--stop-bg); color: var(--stop-ink); border-color: #c99797 #7d3e3e #7d3e3e #c99797; }
+  .act.confirm { background: #2f5e7a; color: #fff; border-color: #5b93b5 #1c3b4d #1c3b4d #5b93b5; }
+  .act.locked {
+    background: var(--info-bg);
+    color: var(--info-ink);
+    border: 1px solid var(--info-bdr);
+    cursor: default;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+  .act:disabled { opacity: 0.65; cursor: default; }
+
+  /* Expandable sibling details */
+  .copies {
+    display: none;
+    background: #ededf0;
+    border-top: 1px solid var(--line);
+    padding: 6px 10px 8px 40px;
+  }
+  .grp.open .copies { display: block; }
+
+  .g-note {
+    font-size: 11px;
+    padding: 4px 8px;
+    margin-bottom: 5px;
+    background: var(--info-bg);
+    color: var(--info-ink);
+    border: 1px solid var(--info-bdr);
+  }
+  .caution {
+    font-size: 11px;
+    padding: 4px 8px;
+    margin-bottom: 5px;
+    background: #f2e4e4;
+    color: #6d2c2c;
+    border: 1px solid #bf8e8e;
+  }
+  .copy-row {
+    display: grid;
+    grid-template-columns: auto minmax(120px, 1fr) auto 136px;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-top: 1px dashed #bdbdc6;
+    font-size: 12px;
+  }
+  .copy-row:first-of-type { border-top: none; }
+  .copy-main { min-width: 0; }
+  .copy-file { font-weight: 700; font-family: var(--mono); font-size: 12px; }
+  .copy-path {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .copy-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    border: 1px solid var(--info-bdr);
+    background: var(--info-bg);
+    color: var(--info-ink);
+    white-space: nowrap;
+  }
+  .copy-badge.warn {
+    border-style: dashed;
+  }
+  .copy-badge.miss {
+    border-color: #a87575;
+    background: #f0dfdf;
+    color: #6e2d2d;
+  }
+
+  .empty {
+    padding: 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    font-family: var(--mono);
+  }
+
+  /* Compact activity drawer */
+  details.logbox {
+    border-top: 2px solid var(--hi);
+    border-left: 2px solid var(--hi);
+    border-right: 2px solid var(--lo);
+    border-bottom: 2px solid var(--lo);
+    background: var(--panel);
+  }
+  details.logbox summary {
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    color: var(--ink);
+  }
+  details.logbox summary::-webkit-details-marker { display: none; }
+  .log-list {
+    margin: 0;
+    padding: 4px 10px 8px;
+    list-style: none;
+    border-top: 1px solid var(--line);
+    background: #ededf0;
+    max-height: 180px;
+    overflow: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .log-list li {
+    padding: 3px 0;
+    border-top: 1px dotted #c4c4cc;
+    display: flex;
+    gap: 10px;
+  }
+  .log-list li:first-child { border-top: none; }
+  .log-list .lt { color: var(--muted); flex-shrink: 0; }
+
+  #toast {
+    position: fixed;
+    right: 14px;
+    bottom: 10px;
+    max-width: min(380px, calc(100vw - 28px));
+    z-index: 20;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    display: none;
+    border-top: 2px solid var(--hi);
+    border-left: 2px solid var(--hi);
+    border-right: 2px solid var(--lo);
+    border-bottom: 2px solid var(--lo);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+  }
+  #toast.info { display: block; background: var(--info-bg); color: var(--info-ink); border-color: var(--info-bdr); }
+  #toast.good { display: block; background: var(--run-bg); color: var(--run-ink); border-color: var(--run-bdr); }
+  #toast.attn { display: block; background: #f2e4e4; color: #6d2c2c; border-color: #a05b5b; }
+
+  /* Locked 16:9 PS5 TV browser desktop layout — no mobile stacking */
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand bevel">
+    <div class="brand-mark">EB</div>
+    <div>
+      <h1>Elf Bucket</h1>
+      <div class="sub">PS5 ELF Monitor · :8717</div>
+    </div>
+  </div>
+
+  <div id="mode-pill" class="mode-pill">PREVIEW DATA (/api/state offline)</div>
+
+  <nav aria-label="Filter">
+    <button id="t-all" class="nav-btn on">All families <span class="cnt" id="c-all">0</span></button>
+    <button id="t-run" class="nav-btn">Running <span class="cnt" id="c-run">0</span></button>
+    <button id="t-off" class="nav-btn">Off / Not detected <span class="cnt" id="c-off">0</span></button>
+    <button id="t-ref" class="nav-btn">Refresh <span class="cnt">↻</span></button>
+  </nav>
+
+  <div class="stats">
+    <div class="stat bevel run">
+      <div class="num" id="s-run">0</div>
+      <div class="lbl">Running</div>
+    </div>
+    <div class="stat bevel off">
+      <div class="num" id="s-off">0</div>
+      <div class="lbl">Off / ND</div>
+    </div>
+  </div>
+
+  <div class="side-box bevel">
+    <strong>Good to know</strong>
+    <span>Core ELFs are hidden (kstuff, AniketosHEN, bootstrapper, elfldr) — so your system does not kernel panic.</span>
+  </div>
+
+  <div class="side-box bevel" id="qr-box" hidden>
+    <strong>Scan to open on your phone</strong>
+    <img id="qr-img" alt="Pairing QR code" width="168" height="168"
+         style="display:block;margin:6px auto;background:#fff;padding:4px;max-width:100%;height:auto">
+    <span id="qr-note">Point your phone camera at the code. No typing,
+    start/stop just works after scanning.</span>
+  </div>
+
+  <div class="side-box bevel">
+    <strong>Sources &amp; Status</strong>
+    <div class="legend">
+      <div class="legend-row"><span class="src-tag pm">PM</span> Payload Manager</div>
+      <div class="legend-row"><span class="src-tag hen">HEN</span> AniketosHEN Toolbox</div>
+      <div class="legend-row"><span class="src-tag hdd">HDD</span> USB / HDD</div>
+      <div class="legend-row"><span class="status-pill run" style="padding:0 4px;font-size:9px">RUNNING</span> Active PID detected</div>
+      <div class="legend-row"><span class="status-pill info" style="padding:0 4px;font-size:9px">NOT DETECTED</span> No direct PID</div>
+    </div>
+  </div>
+
+  <div class="side-foot">
+    Honest status only · Core ELFs hidden<br>
+    D-pad / Arrows · Cross / Enter<br>
+    LAN only · Port 8717
+  </div>
+</aside>
+
+<main id="main">
+  <div class="empty bevel">Scanning the bucket…</div>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script>
+let view = 'all';
+let state = null;
+let demoMode = false;
+let confirmKey = null;
+let confirmUntil = 0;
+let toastTimer = null;
+const openGroups = new Set();
+
+const $ = id => document.getElementById(id);
+const ON_TV = location.hostname === '127.0.0.1';
+/* QR pairing: phone arrives as /?t=<token>. Store it, clean the URL,
+   then start/stop sends it automatically — nothing to type. */
+(function () {
+  const t = new URLSearchParams(location.search).get('t');
+  if (t && /^[0-9a-f]{32}$/.test(t)) {
+    try { localStorage.setItem('eb_pair_token', t); } catch (e) {}
+    document.cookie = 'eb_token=' + t + '; path=/; max-age=86400; SameSite=Strict';
+    history.replaceState(null, '', location.pathname);
+  }
+})();
+function pairToken() {
+  try { return localStorage.getItem('eb_pair_token') || ''; } catch (e) { return ''; }
+}
+/* QR is TV-only: server refuses /api/pair-* for LAN clients. */
+if (ON_TV) {
+  fetch('/api/pair-info', { cache: 'no-store' })
+    .then(r => r.json())
+    .then(j => {
+      const box = document.getElementById('qr-box');
+      if (!box) return;
+      box.hidden = false;
+      if (j.ok) {
+        document.getElementById('qr-img').src = '/api/pair-qr.svg';
+        document.getElementById('qr-note').textContent =
+          'Point your phone camera at the code (' + j.ip + '). No typing, start/stop just works after scanning.';
+      } else {
+        document.getElementById('qr-img').hidden = true;
+        document.getElementById('qr-note').textContent =
+          'LAN address not detected, so no QR code right now. Elf Bucket still works here on the TV.';
+      }
+    })
+    .catch(() => {});
+}
+
+const DEMO_STATE = {
+  app: 'Elf Bucket',
+  phase: 2,
+  read_only: false,
+  groups: [
+    {
+      name: 'ftpsrv',
+      running: true,
+      pid: 412,
+      detection: 'detected_running',
+      uncertain: false,
+      version_spread: false,
+      guessed_grouping: false,
+      locked: false,
+      stoppable: true,
+      started_by_bucket: true,
+      note: 'Running (pid 412) — started by Elf Bucket from Payload Manager (ftpsrv.elf).',
+      copies: [
+        { id: 'ftp-pm', source: 'Payload Manager', path: '/data/pldmgr/payloads/ftpsrv/ftpsrv.elf', filename: 'ftpsrv.elf', identity: 'ftpsrv', version: 'v0.14', badge: 'SHA-256 verified', sha256: '4a9f81b2c0d3e4f5', size: 194560, locked: false, stoppable: true, ghost: false, startable: true, no_start: false, one_shot: false },
+        { id: 'ftp-hen', source: 'AniketosHEN', path: '/data/AniketosHEN_2.0/payloads/ftpsrv.elf', filename: 'ftpsrv.elf', identity: 'ftpsrv', version: 'v0.14', badge: 'SHA-256 verified', sha256: '4a9f81b2c0d3e4f5', size: 194560, locked: false, stoppable: true, ghost: false, startable: true, no_start: false, one_shot: false }
+      ]
+    },
+    {
+      name: 'ShadowMountPlus',
+      running: true,
+      pid: 518,
+      detection: 'detected_running',
+      uncertain: false,
+      version_spread: true,
+      guessed_grouping: false,
+      locked: false,
+      stoppable: true,
+      started_by_bucket: false,
+      note: 'Running (pid 518) — matched by process name, so which sibling copy it came from is not certain.',
+      copies: [
+        { id: 'smp-pm', source: 'Payload Manager', path: '/data/pldmgr/payloads/shadowmount/ShadowMountPlus.elf', filename: 'ShadowMountPlus.elf', identity: 'ShadowMountPlus', version: 'v1.6.1', badge: 'SHA-256 verified', sha256: '8d12aa4510fe2219', size: 842240, locked: false, stoppable: true, ghost: false, startable: true, no_start: false, one_shot: false },
+        { id: 'smp-hen', source: 'AniketosHEN', path: '/data/AniketosHEN_2.0/payloads/ShadowMountPlus.elf', filename: 'ShadowMountPlus.elf', identity: 'ShadowMountPlus', version: 'v1.5.9', badge: 'Detected by strings', sha256: '2b88c9910e4a1102', size: 819200, locked: false, stoppable: true, ghost: false, startable: true, no_start: false, one_shot: false }
+      ]
+    },
+    {
+      name: 'PS5Upload',
+      running: true,
+      pid: 604,
+      detection: 'detected_running',
+      uncertain: false,
+      version_spread: false,
+      guessed_grouping: false,
+      locked: false,
+      stoppable: true,
+      started_by_bucket: false,
+      note: 'Running (pid 604) — matched by process name.',
+      copies: [
+        { id: 'up-pm', source: 'Payload Manager', path: '/data/pldmgr/payloads/ps5upload/ps5upload.elf', filename: 'ps5upload.elf', identity: 'PS5Upload', version: 'v2.4', badge: 'SHA-256 verified', sha256: '91bc042f8e3d19a0', size: 1624064, locked: false, stoppable: true, ghost: false, startable: true, no_start: false, one_shot: false }
+      ]
+    },
+    {
+      name: 'ViceTuner',
+      running: false,
+      pid: 0,
+      detection: 'not_detected',
+      uncertain: false,
+      version_spread: false,
+      guessed_grouping: false,
+      locked: false,
+      stoppable: true,
+      started_by_bucket: false,
+      note: null,
+      copies: [
+        { id: 'vt-pm', source: 'Payload Manager', path: '/data/pldmgr/payloads/vicetuner/ViceTuner.elf', filename: 'ViceTuner.elf', identity: 'ViceTuner', version: 'v2.2.0', badge: 'SHA-256 verified', sha256: '71ef903b2a5c8810', size: 1208320, locked: false, stoppable: true, ghost: false, startable: true, no_start: false, one_shot: false },
+        { id: 'vt-hdd', source: 'HDD', path: '/mnt/usb0/payloads/ViceTuner.elf', filename: 'ViceTuner.elf', identity: 'ViceTuner', version: 'v2.2.0', badge: 'SHA-256 verified', sha256: '71ef903b2a5c8810', size: 1208320, locked: false, stoppable: true, ghost: false, startable: true, no_start: false, one_shot: false }
+      ]
+    },
+    {
+      name: 'nanoDNS',
+      running: false,
+      pid: 0,
+      detection: 'not_detected',
+      uncertain: false,
+      version_spread: false,
+      guessed_grouping: true,
+      locked: false,
+      stoppable: true,
+      started_by_bucket: false,
+      note: null,
+      copies: [
+        { id: 'nd-pm', source: 'Payload Manager', path: '/data/pldmgr/payloads/nanodns/nanodns.elf', filename: 'nanodns.elf', identity: 'nanoDNS', version: 'v0.4', badge: 'Detected by strings', sha256: '3f10a22e7c9b4d11', size: 138240, locked: false, stoppable: true, ghost: false, startable: true, no_start: false, one_shot: false }
+      ]
+    },
+    {
+      name: 'zftpd',
+      running: false,
+      pid: 0,
+      detection: 'not_detected',
+      uncertain: false,
+      version_spread: false,
+      guessed_grouping: false,
+      locked: false,
+      stoppable: true,
+      started_by_bucket: false,
+      note: null,
+      copies: [
+        { id: 'zf-hen', source: 'AniketosHEN', path: '/data/AniketosHEN_2.0/payloads/zftpd.elf', filename: 'zftpd.elf', identity: 'zftpd', version: 'v1.2', badge: 'Version unknown', sha256: '5e29f1a8c03347b2', size: 245760, locked: false, stoppable: true, ghost: false, startable: true, no_start: false, one_shot: false }
+      ]
+    }
+  ],
+  activity: [
+    { time: '11:30:12', text: 'Elf Bucket started (phase 2, port 8717)' },
+    { time: '11:30:14', text: 'Started ftpsrv from Payload Manager (ftpsrv.elf)' },
+    { time: '11:30:40', text: 'Preview mode active — connect on PS5 for live /api/state' }
+  ]
+};
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function fmtSize(n) {
+  if (n > 1048576) return (n / 1048576).toFixed(2) + ' MB';
+  if (n > 1024) return (n / 1024).toFixed(0) + ' KB';
+  return n + ' B';
+}
+
+function srcShort(src) {
+  const s = String(src || '').toLowerCase();
+  if (s.includes('payload') || s === 'pldmgr' || s === 'pm') return { lbl: 'PM', cls: 'pm' };
+  if (s.includes('aniketos') || s.includes('hen')) return { lbl: 'HEN', cls: 'hen' };
+  if (s.includes('hdd') || s.includes('usb')) return { lbl: 'HDD', cls: 'hdd' };
+  return { lbl: src || 'ELF', cls: '' };
+}
+
+function uniqueSources(copies) {
+  const seen = new Set();
+  const out = [];
+  for (const c of copies || []) {
+    const t = srcShort(c.source);
+    if (!seen.has(t.lbl)) {
+      seen.add(t.lbl);
+      out.push(t);
+    }
+  }
+  return out;
+}
+
+function badgeClass(b) {
+  const s = String(b || '');
+  if (s.startsWith('SHA')) return 'copy-badge';
+  if (s.startsWith('Detected')) return 'copy-badge warn';
+  if (s.startsWith('Identifying')) return 'copy-badge';
+  return 'copy-badge miss';
+}
+
+function cautionFor(g) {
+  if (!g.running || !g.stoppable) return '';
+  if (g.name === 'ShadowMountPlus') return 'Stop ShadowMountPlus before BF Pilot copy/backup.';
+  if (g.name === 'PS5Upload') return 'Stopping PS5Upload closes its transfer/Tailscale path.';
+  if (g.name === 'ftpsrv') return 'Stopping ftpsrv closes FTP access to this PS5.';
+  if (g.name === 'ViceTuner') return 'Stop ViceTuner after finishing your game to avoid crashes.';
+  return '';
+}
+
+
+function toast(msg, kind) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = kind || 'info';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 7000);
+}
+
+function armConfirm(key) {
+  confirmKey = key;
+  confirmUntil = Date.now() + 6000;
+  render();
+  setTimeout(() => {
+    if (confirmKey === key && Date.now() >= confirmUntil) {
+      confirmKey = null;
+      render();
+    }
+  }, 6100);
+}
+
+function renderGroupRow(g) {
+  const isOpen = openGroups.has(g.name);
+  const sources = uniqueSources(g.copies);
+  const firstStartable = (g.copies || []).find(c => c.startable);
+  const famText = g.copies.length > 1
+    ? g.copies.length + ' sibling copies'
+    : '1 copy';
+  const pidText = g.running && g.pid ? ' · PID ' + g.pid : '';
+  const guessText = g.guessed_grouping ? ' · grouped by guess' : '';
+  const stopKey = 'stop:' + g.name;
+  const startKey = firstStartable ? 'start:' + firstStartable.id : '';
+
+  let statusHtml = '';
+  if (g.running) {
+    statusHtml = '<span class="status-pill run">RUNNING' + (g.pid ? ' · ' + g.pid : '') + '</span>';
+  } else if (g.uncertain) {
+    statusHtml = '<span class="status-pill info">NOT DETECTED</span>';
+  } else {
+    statusHtml = '<span class="status-pill">OFF / NOT DETECTED</span>';
+  }
+
+  let actHtml = '';
+  if (g.locked) {
+    actHtml = '<span class="act locked">LOCKED</span>';
+  } else if (g.running) {
+    if (g.stoppable) {
+      actHtml = '<button class="act stop' + (confirmKey === stopKey ? ' confirm' : '') +
+        '" data-fk="' + esc(stopKey) + '" data-stop="' + esc(g.name) + '">' +
+        (confirmKey === stopKey ? 'Confirm stop?' : 'Stop') + '</button>';
+    } else {
+      actHtml = '<span class="act locked">NO STOP</span>';
+    }
+  } else if (firstStartable) {
+    actHtml = '<button class="act start' + (confirmKey === startKey ? ' confirm' : '') +
+      '" data-fk="' + esc(startKey) + '" data-start="' + esc(firstStartable.id) +
+      '" data-running="0" data-locked="0">' +
+      (confirmKey === startKey ? 'Confirm start?' : 'Start') + '</button>';
+  } else {
+    actHtml = '<span class="act locked">NO START</span>';
+  }
+
+  let srcHtml = sources.map(s =>
+    '<span class="src-tag ' + s.cls + '">' + esc(s.lbl) + '</span>'
+  ).join('');
+  if (g.version_spread) {
+    srcHtml += '<span class="src-tag spread">diff ver</span>';
+  }
+
+  const caution = cautionFor(g);
+  const copiesHtml = g.copies.map(c => {
+    const t = srcShort(c.source);
+    const ck = 'start:' + c.id;
+    let cAct = '';
+    if (c.locked) {
+      cAct = '<span class="act locked">LOCKED</span>';
+    } else if (g.running) {
+      cAct = '<button class="act" data-fk="dup:' + esc(ck) + '" data-start="' + esc(c.id) +
+        '" data-running="1" data-locked="0" title="Already running">Running</button>';
+    } else if (c.startable) {
+      cAct = '<button class="act start' + (confirmKey === ck ? ' confirm' : '') +
+        '" data-fk="' + esc(ck) + '" data-start="' + esc(c.id) +
+        '" data-running="0" data-locked="0">' +
+        (confirmKey === ck ? 'Confirm start?' : 'Start') + '</button>';
+    } else {
+      cAct = '<span class="act locked">' + (c.one_shot ? 'ONE-SHOT' : 'NO START') + '</span>';
+    }
+    return '<div class="copy-row">' +
+      '<span class="src-tag ' + t.cls + '">' + esc(t.lbl) + '</span>' +
+      '<div class="copy-main">' +
+        '<div class="copy-file">' + esc(c.filename) +
+          (c.version ? ' <span style="color:var(--muted);font-weight:400">' + esc(c.version) + '</span>' : '') +
+          ' <span style="color:var(--muted);font-weight:400">' + fmtSize(c.size) + '</span></div>' +
+        '<div class="copy-path">' + esc(c.path) +
+          (c.sha256 ? ' · sha256 ' + esc(c.sha256.slice(0, 12)) : '') + '</div>' +
+      '</div>' +
+      '<span class="' + (c.ghost ? 'copy-badge miss' : badgeClass(c.badge)) + '">' +
+        esc(c.ghost ? 'file missing' : c.badge) + '</span>' +
+      cAct +
+    '</div>';
+  }).join('');
+
+  return '<div class="grp' +
+    (g.running ? ' is-running' : g.uncertain ? ' is-uncertain' : '') +
+    (isOpen ? ' open' : '') + '">' +
+    '<div class="grp-row">' +
+      '<button class="exp-btn" data-fk="exp:' + esc(g.name) + '" data-exp="' + esc(g.name) +
+        '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" title="Show sibling copies">' +
+        (isOpen ? '−' : '+') + '</button>' +
+      '<div class="g-title">' +
+        '<div class="g-name-line"><span class="g-name">' + esc(g.name) + '</span></div>' +
+        '<div class="g-meta">' + esc(famText + pidText + guessText) + '</div>' +
+      '</div>' +
+      '<div class="srcs">' + srcHtml + '</div>' +
+      statusHtml +
+      '<div class="act-wrap">' + actHtml + '</div>' +
+    '</div>' +
+    '<div class="copies">' +
+      (g.note ? '<div class="g-note">' + esc(g.note) + '</div>' : '') +
+      (caution ? '<div class="caution">' + esc(caution) + '</div>' : '') +
+      (g.version_spread ? '<div class="g-note">Siblings differ in version — expand to pick the copy you want.</div>' : '') +
+      copiesHtml +
+    '</div>' +
+  '</div>';
+}
+
+function renderSection(title, cls, hint, items, emptyMsg) {
+  let h = '<section class="section">' +
+    '<div class="sec-bar ' + cls + '">' +
+      '<div class="left"><span>' + esc(title) + '</span><span class="sec-pill">' + items.length + '</span></div>' +
+      '<span class="sec-hint">' + esc(hint) + '</span>' +
+    '</div>' +
+    '<div class="list">';
+  if (!items.length) {
+    h += '<div class="empty">' + esc(emptyMsg) + '</div>';
+  } else {
+    h += items.map(renderGroupRow).join('');
+  }
+  return h + '</div></section>';
+}
+
+function render() {
+  const m = $('main');
+  if (!state) { m.innerHTML = '<div class="empty bevel">Scanning the bucket…</div>'; return; }
+
+  const focusKey = document.activeElement && document.activeElement.dataset
+    ? document.activeElement.dataset.fk : null;
+
+  const running = state.groups.filter(g => g.running);
+  const idle = state.groups.filter(g => !g.running);
+
+  $('c-all').textContent = state.groups.length;
+  $('c-run').textContent = running.length;
+  $('c-off').textContent = idle.length;
+  $('s-run').textContent = running.length;
+  $('s-off').textContent = idle.length;
+  $('mode-pill').classList.toggle('on', demoMode);
+
+  let h = '';
+  if (demoMode) {
+    h += '<div class="notice"><span>Showing preview data because <span class="mono">/api/state</span> is not reachable here. On PS5, live console data loads automatically.</span></div>';
+  }
+
+  if (view === 'all' || view === 'run') {
+    h += renderSection(
+      'Running', 'run', 'Active processes detected from any source',
+      running, 'No bucket ELFs detected running right now.'
+    );
+  }
+  if (view === 'all' || view === 'off') {
+    h += renderSection(
+      'Idle / Not Detected', 'off', 'Stopped or undetected · click + to inspect sibling copies',
+      idle, 'Every discovered ELF family is currently running.'
+    );
+  }
+
+  if (state.activity && state.activity.length) {
+    h += '<details class="logbox">' +
+      '<summary><span>Activity log (' + state.activity.length + ')</span><span style="color:var(--muted);font-family:var(--mono);font-size:11px">click to toggle</span></summary>' +
+      '<ul class="log-list">' +
+      state.activity.map(a =>
+        '<li><span class="lt">' + esc(a.time) + '</span><span>' + esc(a.text) + '</span></li>'
+      ).join('') +
+      '</ul></details>';
+  }
+
+  m.innerHTML = h;
+
+  m.querySelectorAll('[data-exp]').forEach(b => {
+    b.onclick = () => {
+      const n = b.dataset.exp;
+      if (openGroups.has(n)) openGroups.delete(n); else openGroups.add(n);
+      render();
+    };
+  });
+  m.querySelectorAll('[data-start]').forEach(b => { b.onclick = () => onStart(b); });
+  m.querySelectorAll('[data-stop]').forEach(b => { b.onclick = () => onStop(b); });
+
+  if (focusKey) {
+    const el = m.querySelector('[data-fk="' + CSS.escape(focusKey) + '"]');
+    if (el) el.focus();
+  }
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/state', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    state = await r.json();
+    demoMode = false;
+  } catch (e) {
+    if (!state) {
+      state = DEMO_STATE;
+      demoMode = true;
+    }
+  }
+  render();
+}
+
+async function post(path, payload) {
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Bucket-Local': ON_TV ? '1' : '0',
+      'X-Bucket-Token': pairToken()
+    },
+    body: JSON.stringify(payload)
+  });
+  let j = {};
+  try { j = await r.json(); } catch (e) {}
+  return { status: r.status, j };
+}
+
+async function onStart(b) {
+  const id = b.dataset.start;
+  const key = 'start:' + id;
+  if (b.dataset.running === '1') {
+    toast('Already running — no need to start a duplicate sibling.', 'info');
+    if (demoMode) return;
+  } else if (confirmKey !== key) {
+    armConfirm(key);
+    toast(b.dataset.locked === '1'
+      ? 'Locked payload: Elf Bucket never starts or stops it.'
+      : 'Press Confirm start? to start this copy.', 'info');
+    return;
+  }
+  confirmKey = null;
+  if (demoMode) {
+    for (const g of state.groups) {
+      const c = g.copies.find(x => x.id === id);
+      if (c && !g.running && c.startable) {
+        g.running = true;
+        g.pid = Math.floor(700 + Math.random() * 200);
+        g.note = 'Running (pid ' + g.pid + ') — preview start from ' + c.source + '.';
+        state.activity.unshift({ time: new Date().toTimeString().slice(0, 8), text: 'Preview: started ' + g.name + ' (' + c.filename + ')' });
+        toast('Preview: started ' + g.name + ' (' + c.filename + ').', 'good');
+        render();
+        return;
+      }
+    }
+    return;
+  }
+  try {
+    const { status, j } = await post('/api/start', { copy_id: id });
+    toast(j.message || 'No answer from Elf Bucket.',
+      status === 401 || status === 429 ? 'attn' : j.result === 'started' ? 'good' : 'info');
+  } catch (e) {
+    toast('Could not reach Elf Bucket.', 'attn');
+  }
+  load();
+  setTimeout(load, 2500);
+}
+
+async function onStop(b) {
+  const name = b.dataset.stop;
+  const key = 'stop:' + name;
+  if (confirmKey !== key) {
+    armConfirm(key);
+    toast('Press Confirm stop? to stop ' + name + '.', 'info');
+    return;
+  }
+  confirmKey = null;
+  if (demoMode) {
+    const g = state.groups.find(x => x.name === name);
+    if (g && g.running && g.stoppable) {
+      g.running = false;
+      g.pid = 0;
+      g.note = null;
+      state.activity.unshift({ time: new Date().toTimeString().slice(0, 8), text: 'Preview: stopped ' + g.name });
+      toast('Preview: stopped ' + g.name + '.', 'good');
+      render();
+    }
+    return;
+  }
+  try {
+    const { status, j } = await post('/api/stop', { group: name });
+    toast(j.message || 'No answer from Elf Bucket.',
+      status === 401 || status === 429 ? 'attn' : j.result === 'stopped' ? 'good' : 'info');
+  } catch (e) {
+    toast('Could not reach Elf Bucket.', 'attn');
+  }
+  load();
+  setTimeout(load, 2500);
+}
+
+function pick(v) {
+  view = v;
+  $('t-all').classList.toggle('on', v === 'all');
+  $('t-run').classList.toggle('on', v === 'run');
+  $('t-off').classList.toggle('on', v === 'off');
+  render();
+}
+$('t-all').onclick = () => pick('all');
+$('t-run').onclick = () => pick('run');
+$('t-off').onclick = () => pick('off');
+$('t-ref').onclick = () => { if (demoMode) state = null; load(); };
+
+
+/* Controller D-pad navigation */
+document.addEventListener('keydown', e => {
+  const side = [...document.querySelectorAll('aside button')];
+  const main = [...document.querySelectorAll('main button:not([disabled]), main summary')];
+  const cur = document.activeElement;
+  const inSide = side.includes(cur);
+  const list = inSide ? side : main;
+  const i = list.indexOf(cur);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!list.length) return;
+    const d = e.key === 'ArrowDown' ? 1 : -1;
+    const n = list[Math.min(list.length - 1, Math.max(0, (i < 0 ? 0 : i + d)))];
+    n.focus();
+    n.scrollIntoView({ block: 'nearest' });
+    e.preventDefault();
+  } else if (e.key === 'ArrowRight' && inSide && main.length) {
+    main[0].focus();
+    e.preventDefault();
+  } else if (e.key === 'ArrowLeft' && !inSide) {
+    (side.find(b => b.classList && b.classList.contains('on')) || side[0]).focus();
+    e.preventDefault();
+  }
+});
+
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>
