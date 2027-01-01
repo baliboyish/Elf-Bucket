@@ -444,6 +444,17 @@ int main(void) {
   assert(eb_decide_stop(cc, &cg[kst_card], 84) == EB_STOP_LOCKED);
   int vt_card = eb_group_index_of(cg, cng, i_vt);
   assert(eb_decide_stop(cc, &cg[vt_card], 94) == EB_STOP_OK);
+  /* OpenLeonidaMenu unlocked (user, 1 Jan 2027): manual Start/Stop
+     like ViceTuner; nothing outside core is locked. */
+  int leo_card = eb_group_index_of(cg, cng, i_leo);
+  assert(!cc[i_leo].locked && cc[i_leo].stoppable);
+  assert(!eb_group_locked(cc, &cg[leo_card]));
+  assert(eb_group_stoppable(cc, &cg[leo_card]));
+  assert(eb_decide_start(cc, cg, cng, cz, i_leo, -1) == EB_START_OK);
+  assert(eb_decide_stop(cc, &cg[leo_card], 123) == EB_STOP_OK);
+  assert(eb_decide_stop(cc, &cg[leo_card], 0) == EB_STOP_NOT_RUNNING);
+  for (int g = 0; g < cng; g++)
+    if (eb_group_locked(cc, &cg[g])) assert(eb_group_is_core(cc, &cg[g]));
 
   printf("ALL TESTS PASS\n");
   return 0;

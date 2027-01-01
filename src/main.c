@@ -9,9 +9,13 @@
    (loopback): scanning stores a random session token on the phone,
    no typing. TV browser POSTs are waived on loopback with CSRF guards. Starting it from
    Payload Manager starts the server and auto-opens the UI in the
-   TV browser (user decision 31 Dec: back to the Payload Manager
-   door; the Media tile did not register). No upload, no autostart, no
-   writes to the PS5 filesystem. LAN only. GPLv3+. */
+   TV browser. v0.4.2 (user, 1 Jan 2027): one ELF only — the Media
+   tile installer is merged in (src/tile.h): first run writes +
+   registers ELFB00001 itself, in a detached thread after listen,
+   so a tile failure never takes the bucket down. OpenLeonidaMenu
+   is unlocked (manual Start/Stop like ViceTuner); only core ELFs
+   (kstuff, AniketosHEN, bootstrapper, elfldr) stay locked/hidden.
+   No upload, no autostart. LAN only. GPLv3+. */
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -990,6 +994,8 @@ static void step_notify(const char *msg) { notify(msg); sleep(1); }
 static void step_notify(const char *msg) { (void)msg; }
 #endif
 
+#include "tile.h"
+
 /* ---------- TV browser door (Payload Manager / ViceTuner pattern) --
    pldmgr: after its HTTP daemon is up, ps5_launch_browser() calls
    sceSystemServiceLaunchWebBrowser("http://127.0.0.1:<port>").
@@ -1171,6 +1177,8 @@ int main(void) {
   notify(dbg);
   log_add("Elf Bucket started (phase 2, port %d)", EB_PORT);
 
+  int tile_rc = eb_start_tile_install();
+  if (tile_rc) log_add("tile install thread failed rc=%d", tile_rc);
   int th_rc = start_hasher();
   snprintf(dbg, sizeof dbg, "Elf Bucket debug 6/6: hasher thread rc=%d",
            th_rc);

@@ -865,6 +865,7 @@ function badgeClass(b) {
 }
 
 function cautionFor(g) {
+  if (g.name === 'OpenLeonidaMenu') return 'Start OpenLeonidaMenu while your game is running; stop it after finishing your game to avoid crashes.';
   if (!g.running || !g.stoppable) return '';
   if (g.name === 'ShadowMountPlus') return 'Stop ShadowMountPlus before BF Pilot copy/backup.';
   if (g.name === 'PS5Upload') return 'Stopping PS5Upload closes its transfer/Tailscale path.';

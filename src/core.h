@@ -52,7 +52,7 @@ static const eb_identity_t EB_IDENTITY_DB[] = {
   {"b2d45751a3db4b33ec3ec991a2fd119491cd152613f02bec40027264a54ad7f0","PS5Upload","",0,1},
   {"37fd4bb57816d7e92665aa9bf0c67a6639012332be44b05c4810e4ae4b54ee07","orbit-store","",0,1},
   {"501549580beb71e1dd3aa888d1a85b5e7cff5ac752e564b1ea9b1cdf70ebfbec","orbit-store","29MB backup",0,1},
-  {"71c1aca9216b83a59f5c8c79890900c29808686980c0692ceb556b692f7ecc79","OpenLeonidaMenu","v0.7.0",1,0},
+  {"71c1aca9216b83a59f5c8c79890900c29808686980c0692ceb556b692f7ecc79","OpenLeonidaMenu","v0.7.0",0,1},
   {NULL,NULL,NULL,0,0}
 };
 /* AniketosHEN full hash unknown yet (prefix 109dcf09 only) — scanner will
@@ -88,7 +88,7 @@ static const eb_string_rule_t EB_STRING_RULES[] = {
   {"bootstrapper",   "bootstrapper",    "",          1,0},
   {"pldmgr",         "pldmgr",          "",          0,1},
   {"bfpilot",        "bfpilot",         "",          0,1},
-  {"openleonidamenu","OpenLeonidaMenu", "",          1,0},
+  {"openleonidamenu","OpenLeonidaMenu", "",          0,1},
   {"kstuff-ng-p2k",  "kstuff-ng-p2k",   "",          1,0},
   {"shadowmount",    "ShadowMountPlus", "",          0,1},
   {"1.16.2-ng",      "ftpsrv",          "1.16.2-ng", 0,1},
@@ -437,12 +437,16 @@ static void __attribute__((unused)) eb_hen_refusal_message(int pldmgr_pid, char 
 /* ---- phase 2: start/stop decisions (pure logic, host-tested) ----
    Anti-double is the heart: a sibling click while the group runs is
    a calm informative answer, never an error and never a second send.
-   Locked groups (kstuff, AniketosHEN, OpenLeonidaMenu,
-   bootstrapper) are never started or stopped by Elf Bucket — no
+   Locked groups are core only (kstuff, AniketosHEN, bootstrapper,
+   elfldr): never started or stopped by Elf Bucket — no
    fake button, and the server refuses to send even if asked.
    Re-running a kernel/game-attached payload that is already loaded
    (possibly invisibly, like the HEN core) can kernel-panic; those
    belong to the Payload Manager / Toolbox sequence, not the bucket.
+   OpenLeonidaMenu unlocked by user decision 1 Jan 2027: the user
+   starts/stops it manually now, so the bucket must not lock it;
+   Start/Stop like ViceTuner, with a card caution. Nothing outside
+   core is locked.
    ViceTuner is the user's exception (31 Dec): a stoppable daemon —
    people stop it after playing, not mid-game — with a card caution
    that stopping it while a game runs can crash that game. Start is
