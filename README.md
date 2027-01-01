@@ -4,6 +4,10 @@
 
 ![Elf Bucket UI](docs/preview.png)
 
+![Elf Bucket running on a PS5](docs/screenshot-ps5.png)
+
+*Elf Bucket open in the PS5 browser, straight from the Media tab icon.*
+
 Payload Manager and the HEN Toolbox each keep their own ELF drawer.
 The same payload can sit in both drawers, at different versions, and
 neither drawer tells you whether the other copy is already running.
