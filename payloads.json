@@ -9,7 +9,7 @@
       "version": "v0.4.6",
       "last_update": "2027-01-01",
       "category": "Tools",
-      "description": "Every ELF on your PS5, one bucket. Auto-detects ELFs from Payload Manager, AniketosHEN Toolbox and HDD with honest status, single-instance guard, QR phone pairing, and a Media tile icon.",
+      "description": "Every ELF on your PS5, one bucket. Auto-detects ELFs from Payload Manager, the HEN Toolbox and HDD with honest status, single-instance guard, QR phone pairing, and a Media tile icon.",
       "checksum": "b5791f346b71bb2436c1f444139f036f98bcf195fa5438afd36fc964083a186c",
       "author": "baliboyish",
       "details_url": "https://raw.githubusercontent.com/baliboyish/Elf-Bucket/main/README.md",
