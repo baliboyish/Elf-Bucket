@@ -52,6 +52,16 @@ before `main()` on FW 14.00).
 
 ## Install
 
+**Option 1 — Payload Manager Custom Source (recommended for updates):**
+
+In Payload Manager, go to **Settings → Manage Sources → Add Source** and paste:
+
+```text
+https://raw.githubusercontent.com/baliboyish/Elf-Bucket/main/payloads.json
+```
+
+**Option 2 — Manual local slot:**
+
 Copy `elf-bucket.elf` into Payload Manager's local payloads
 (`/data/pldmgr/payloads/local/elf-bucket/`, see `package/pldmgr-local/`),
 then launch it from Payload Manager. The UI opens on the TV; scan the QR

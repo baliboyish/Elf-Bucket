@@ -1,0 +1,19 @@
+{
+  "name": "Elf Bucket",
+  "payloads": [
+    {
+      "id": "elf-bucket",
+      "name": "Elf Bucket",
+      "filename": "elf-bucket-v0.4.1.elf",
+      "url": "https://github.com/baliboyish/Elf-Bucket/releases/download/v0.4.1/elf-bucket-v0.4.1.elf",
+      "version": "v0.4.1",
+      "last_update": "2027-01-01",
+      "category": "Tools",
+      "description": "Every ELF on your PS5, one bucket. Auto-detects ELFs from Payload Manager, AniketosHEN Toolbox and HDD with honest status, single-instance guard, and QR phone pairing.",
+      "checksum": "760f2a4bd6636ccc5a7a35144b7ee6d7575b8689b8951946f519e7f46a179a0c",
+      "author": "baliboyish",
+      "details_url": "https://raw.githubusercontent.com/baliboyish/Elf-Bucket/main/README.md",
+      "source": "https://github.com/baliboyish/Elf-Bucket"
+    }
+  ]
+}
