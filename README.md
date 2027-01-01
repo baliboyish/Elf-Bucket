@@ -2,6 +2,8 @@
 
 *Every ELF on your PS5, one bucket.*
 
+![Elf Bucket preview](docs/preview.png)
+
 Having Payload Manager and the HEN Toolbox as separate, independent ELF
 sandboxes is frustrating. Elf Bucket is a unified ELF-gathering brew that
 collects every ELF on your PS5 into one bucket: auto-detected from Payload
