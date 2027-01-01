@@ -7,9 +7,14 @@
    AniketosHEN, bootstrapper) are never started or
    stopped here. Phone pairing is by QR code shown only on the TV
    (loopback): scanning stores a random session token on the phone,
-   no typing. TV browser POSTs are waived on loopback with CSRF guards. Starting it from
-   Payload Manager starts the server and auto-opens the UI in the
-   TV browser. v0.4.2 (user, 1 Jan 2027): one ELF only — the Media
+   no typing. TV browser POSTs are waived on loopback with CSRF guards.
+   v0.4.4 (user, 1 Jan 2027): starting from Payload Manager only
+   starts the server + notification, no auto-open browser; the
+   Media tile icon opens the UI. The process names itself
+   "elf-bucket" (thr_set_name, the ftpsrv/pldmgr way — the SDK
+   stub libs have no setproctitle symbol to link) plus a
+   best-effort KERN_PROC_ARGS proctitle write. v0.4.2: one ELF
+   only — the Media
    tile installer is merged in (src/tile.h): first run writes +
    registers ELFB00001 itself, in a detached thread after listen,
    so a tile failure never takes the bucket down. OpenLeonidaMenu
@@ -30,6 +35,7 @@
 #include <sys/file.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <sys/sysctl.h>
 #include <sys/types.h>
 #include <sys/user.h>
@@ -48,10 +54,10 @@
 
 #define EB_PORT 8717
 #define EB_ELFLDR_PORT 9021
-/* Auto-opening the TV browser on start is the Payload Manager door
-   (user decision 31 Dec, after the Media tile did not register).
-   The Makefile builds AUTO_BROWSER=1 by default; AUTO_BROWSER=0
-   keeps the server-only variant. */
+/* Auto-opening the TV browser on start is OFF by default since
+   v0.4.4 (user, 1 Jan 2027): Payload Manager start = running +
+   notification only; the Media tile icon opens the UI.
+   AUTO_BROWSER=1 restores the legacy auto-open build. */
 #ifndef EB_AUTO_BROWSER
 #define EB_AUTO_BROWSER 0
 #endif
@@ -996,14 +1002,12 @@ static void step_notify(const char *msg) { (void)msg; }
 
 #include "tile.h"
 
-/* ---------- TV browser door (Payload Manager / ViceTuner pattern) --
-   pldmgr: after its HTTP daemon is up, ps5_launch_browser() calls
-   sceSystemServiceLaunchWebBrowser("http://127.0.0.1:<port>").
-   ViceTuner instead registers a Media tile whose deeplinkUri is its
-   loopback UI. Elf Bucket does the pldmgr half: clicking its entry
-   in Payload Manager starts this ELF, which opens the TV browser
-   here (EB_AUTO_BROWSER, on in the deployed build).
-   UserService must be initialized first (SDK samples/browser). */
+/* ---------- TV browser door (Media tile deeplink) ----------
+   The Media tile ELFB00001 deeplinkUri is http://127.0.0.1:8717/,
+   so clicking the icon opens the UI. Starting this ELF from
+   Payload Manager does NOT auto-open the browser (v0.4.4): it
+   only starts the server and notifies. EB_AUTO_BROWSER=1 keeps
+   the legacy pldmgr-style auto-open for anyone who wants it. */
 #if EB_AUTO_BROWSER
 int sceUserServiceInitialize(void *);
 int sceSystemServiceLaunchWebBrowser(const char *uri, void *);
@@ -1056,6 +1060,17 @@ static int probe_running_bucket(void) {
 
 int main(void) {
   char dbg[256];
+  /* Name ourselves in the process list instead of the generic
+     payload.elf elfldr gives every injected payload (v0.4.4).
+     thr_set_name(-1, ...) is how ftpsrv/pldmgr/klogsrv do it and
+     what Payload Manager's active-process list reads (ki_comm /
+     ki_tdname); setproctitle is declared in unistd.h but absent
+     from the SDK stub libs, so also write the proctitle through
+     the KERN_PROC_ARGS sysctl setproctitle itself uses. Both are
+     best-effort: naming must never stop the bucket. */
+  syscall(SYS_thr_set_name, -1, "elf-bucket");
+  { int oid[4] = {CTL_KERN, KERN_PROC, KERN_PROC_ARGS, (int)getpid()};
+    sysctl(oid, 4, NULL, NULL, "elf-bucket", sizeof "elf-bucket"); }
   step_notify("Elf Bucket debug 0/6: main entered");
   signal(SIGPIPE, SIG_IGN);
   /* Escape the payload sandbox root so /data etc. are visible
@@ -1075,8 +1090,8 @@ int main(void) {
 #if EB_AUTO_BROWSER
       if (!launch_tv_browser()) { close(lock_fd); _exit(0); }
 #endif
-      notify("Elf Bucket is already running on port 8717 — open "
-             "http://127.0.0.1:8717/ in the PS5 browser.");
+      notify("Elf Bucket is already running — open it from the "
+             "Media tab icon.");
       close(lock_fd);
       _exit(0);
     }
@@ -1120,8 +1135,8 @@ int main(void) {
   if (bind_rc) {
     int bind_errno = errno;
     if (bind_errno == EADDRINUSE && probe_running_bucket()) {
-      /* Second click while already running: not an error. Open
-         the TV browser to the living instance, like pldmgr. */
+      /* Second click while already running: not an error, and no
+         auto-open browser (v0.4.4) — just notify calmly. */
       close(srv);
 #if EB_AUTO_BROWSER
       if (!launch_tv_browser()) {
@@ -1129,8 +1144,8 @@ int main(void) {
         _exit(0);
       }
 #endif
-      notify("Elf Bucket is already running on port 8717 — open "
-             "http://127.0.0.1:8717/ in the PS5 browser.");
+      notify("Elf Bucket is already running — open it from the "
+             "Media tab icon.");
       if (lock_fd >= 0) close(lock_fd);
       _exit(0);
     }
@@ -1160,20 +1175,17 @@ int main(void) {
   { unsigned char rb[16]; arc4random_buf(rb, sizeof rb);
     for (int i = 0; i < 16; i++)
       snprintf(g_token + i * 2, 3, "%02x", rb[i]); }
-  snprintf(dbg, sizeof dbg,
 #if EB_AUTO_BROWSER
+  snprintf(dbg, sizeof dbg,
            "Elf Bucket is running on port %d — opening it in the "
            "TV browser. Scan the QR code there to pair your phone. LAN only.",
+           EB_PORT);
 #else
-           "Elf Bucket is running on port %d — open "
-           "http://127.0.0.1:%d/ in the PS5 browser. "
-           "Scan the QR code there to pair your phone. LAN only.",
+  snprintf(dbg, sizeof dbg, "%s",
+           "Elf Bucket is running — open it from the Media tab "
+           "icon. Scan the QR code there to pair your phone. "
+           "LAN only.");
 #endif
-           EB_PORT
-#if !EB_AUTO_BROWSER
-           , EB_PORT
-#endif
-           );
   notify(dbg);
   log_add("Elf Bucket started (phase 2, port %d)", EB_PORT);
 
@@ -1203,7 +1215,7 @@ int main(void) {
             EB_PORT);
   }
 #else
-  log_add("Auto-browser disabled in this build");
+  log_add("Started without auto-opening the browser; Media tile icon opens the UI");
 #endif
 
   for (;;) {

@@ -2,8 +2,6 @@
 
 *Every ELF on your PS5, one bucket.*
 
-![Elf Bucket preview](docs/preview.png)
-
 Having Payload Manager and the HEN Toolbox as separate, independent ELF
 sandboxes is frustrating. Elf Bucket is a unified ELF-gathering brew that
 collects every ELF on your PS5 into one bucket: auto-detected from Payload
@@ -25,13 +23,20 @@ guess up as a fact.
 - **Core ELFs are hidden** (kstuff, AniketosHEN, bootstrapper, elfldr)
   — so your system does not kernel panic. They are never started or
   stopped from Elf Bucket.
-- **Single instance**: clicking Elf Bucket again opens the browser to the
-  living instance instead of stacking processes.
+- **Single instance**: clicking Elf Bucket again while it is running
+  only shows a calm "already running" notification instead of
+  stacking processes.
+- **Media tile icon**: first run registers its own ELFB00001 tile;
+  clicking the icon in the Media tab opens the UI. Starting Elf
+  Bucket from Payload Manager just starts it running with a
+  notification — it does not auto-open the browser.
+- **Named process**: shows as `elf-bucket` in process lists, not
+  the generic `payload.elf`.
 - **QR phone pairing**: scan the QR code on the TV to open Elf Bucket on
   your phone, already authenticated. No token typing.
 - **TV web UI**: English, soft grey PS1 theme, side panel, large text,
-  controller/D-pad friendly. Launching from Payload Manager auto-opens
-  the UI in the PS5 browser at `http://127.0.0.1:8717/`.
+  controller/D-pad friendly, opened from the Media tab icon
+  (`http://127.0.0.1:8717/`).
 
 No upload feature, no autostart. LAN only — never port-forward it.
 
@@ -48,24 +53,19 @@ clang -Wall -Werror -O2 -o /tmp/test_core tests/test_core.c && /tmp/test_core
 ```
 
 Never add `-lSceAppInstUtil` to the main Makefile (it kills the payload
-before `main()` on FW 14.00).
+before `main()` on FW 14.00); tile registration loads it dynamically.
+`make AUTO_BROWSER=1` restores the legacy auto-open-browser build.
 
 ## Install
 
-**Option 1 — Payload Manager Custom Source (recommended for updates):**
-
-In Payload Manager, go to **Settings → Manage Sources → Add Source** and paste:
-
-```text
-https://raw.githubusercontent.com/baliboyish/Elf-Bucket/main/payloads.json
-```
-
-**Option 2 — Manual local slot:**
-
-Copy `elf-bucket.elf` into Payload Manager's local payloads
-(`/data/pldmgr/payloads/local/elf-bucket/`, see `package/pldmgr-local/`),
-then launch it from Payload Manager. The UI opens on the TV; scan the QR
-code to use it from your phone.
+Add the Payload Manager custom source
+`https://raw.githubusercontent.com/baliboyish/Elf-Bucket/main/payloads.json`
+(Settings → Manage Sources → Add Source) and install Elf Bucket, or
+copy `elf-bucket.elf` into Payload Manager's local payloads
+(`/data/pldmgr/payloads/local/elf-bucket/`, see `package/pldmgr-local/`).
+Launch it once from Payload Manager: it starts running, registers its
+Media tile icon, and notifies you. Then open the UI any time from the
+Media tab icon, and scan the QR code there to use it from your phone.
 
 ## Layout
 

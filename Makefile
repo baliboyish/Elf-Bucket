@@ -6,14 +6,18 @@ else
     $(error PS5_PAYLOAD_SDK is undefined)
 endif
 ELF := elf-bucket.elf
-CFLAGS := -Wall -Werror -Os -lSceAppInstUtil
-# -lSceAppInstUtil: merged Media tile (src/tile.h) statically imports
-# only Initialize/Terminate/AppInstallAll (itsPLK pattern); TitleDir
-# is resolved dynamically, never a static import (FW 12+).
-# Auto-open TV browser on start: ON by default (Payload Manager door,
-# user decision 31 Dec after the Media tile did not register).
-# Server-only variant: make AUTO_BROWSER=0
-AUTO_BROWSER ?= 1
+CFLAGS := -Wall -Werror -Os
+# NO -lSceAppInstUtil (v0.4.3): static DT_NEEDED on it made the
+# whole ELF STOP before main/server on FW 14.00 (v0.4.2 console
+# test). Tile registration (src/tile.h) is fully dynamic: load
+# the sprx in a detached thread after listen, resolve by NID.
+# Auto-open TV browser on start: OFF by default (v0.4.4, user
+# decision 1 Jan 2027). Starting from Payload Manager only starts
+# the server + notification; the Media tile icon (ELFB00001
+# deeplink) is the door that opens the UI. The tile registers
+# dynamically on first run (src/tile.h, proven v0.4.3).
+# Legacy auto-open variant: make AUTO_BROWSER=1
+AUTO_BROWSER ?= 0
 ifeq ($(AUTO_BROWSER),1)
 CFLAGS += -DEB_AUTO_BROWSER=1 -lSceSystemService -lSceUserService
 endif

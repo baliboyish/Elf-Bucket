@@ -3,13 +3,15 @@
    tile files (param.json + pink bucket icon0.png, design shown to
    the user 31 Dec) under /user/app/ELFB00001/sce_sys/ and registers
    ELFB00001, so the Media tab icon opens http://127.0.0.1:8717/.
-   Registration mirrors itsPLK/ps5-payload-manager app_installer.c
-   and Agy's tile_installer.c fix: statically import ONLY
-   sceAppInstUtilInitialize/Terminate/AppInstallAll; never statically
-   reference AppInstallTitleDir (missing FW 12+, killed the ELF
-   before main() on FW 14.00); resolve TitleDir dynamically (NID
-   Wudg3Xe3heE), fall back to AppInstallAll(NULL); never
-   sceKernelLoadStartModule the sprx (hangs STOP).
+   Registration is FULLY DYNAMIC (v0.4.3): no static import and no
+   DT_NEEDED on libSceAppInstUtil.sprx -- v0.4.2 linked it
+   statically and the whole ELF STOPped before main/server on
+   FW 14.00 (clean console test, 1 Jan 2027). In the detached
+   thread, after listen: raise authid to ShellCore + full caps
+   (ftpsrv install-ps5 pattern), sceKernelLoadStartModule the
+   sprx, resolve Initialize/Terminate/TitleDir/InstallAll by NID,
+   register, restore authid/caps. Any failure is logged and the
+   bucket stays up.
    Runs in a detached thread AFTER the server is listening: if
    registration hangs or fails, the bucket itself stays up and the
    Payload Manager door keeps working. A marker file makes it
@@ -17,9 +19,16 @@
    (fflush+fsync) to /data/elf-bucket-tile-install.log. */
 #include "tile_icon.h"
 
-int sceAppInstUtilInitialize(void);
-int sceAppInstUtilTerminate(void);
-int sceAppInstUtilAppInstallAll(void *);
+/* Dynamic only: resolved by NID at runtime, never linked. */
+int sceKernelLoadStartModule(const char *path, size_t args,
+                             const void *argp, unsigned int flags,
+                             void *opt, int *res);
+/* NIDs: sha1(name+salt), reversed first 8 bytes, base64 ('/'->'-');
+   verified: TitleDir -> Wudg3Xe3heE (known). */
+#define EB_NID_INIT      "540lotO7oHE"  /* sceAppInstUtilInitialize */
+#define EB_NID_TERMINATE "kLLazhNh6d4"  /* sceAppInstUtilTerminate */
+#define EB_NID_TITLEDIR  "Wudg3Xe3heE"  /* ..AppInstallTitleDir */
+#define EB_NID_INSTALLALL "+scQA5stvjs" /* ..AppInstallAll */
 
 #define EB_TILE_DIR "/user/app/ELFB00001"
 #define EB_TILE_SYS EB_TILE_DIR "/sce_sys"
@@ -112,32 +121,77 @@ static void *eb_tile_thread(void *arg) {
     return NULL;
   }
 
-  eb_tile_log("calling sceAppInstUtilInitialize()");
-  int err = sceAppInstUtilInitialize();
-  eb_tile_log("Initialize rc=0x%08x (%d)", err, err);
-  if (!err) {
-    int (*p_title_dir)(const char *, const char *, void *) = NULL;
-    uint32_t handle = 0;
-    int hrc = kernel_dynlib_handle(-1, "libSceAppInstUtil.sprx",
-                                   &handle);
-    eb_tile_log("kernel_dynlib_handle rc=%d handle=0x%08x", hrc,
+  /* Fully dynamic registration. Raise credentials first
+     (ShellCore authid + full caps, ftpsrv pattern), load the
+     sprx, resolve by NID. Restore credentials afterwards. */
+  uint64_t old_authid = kernel_get_ucred_authid(-1);
+  uint8_t old_caps[16];
+  kernel_get_ucred_caps(-1, old_caps);
+  uint8_t full_caps[16];
+  memset(full_caps, 0xff, sizeof full_caps);
+  kernel_set_ucred_authid(-1, 0x3800000000000010ULL);
+  kernel_set_ucred_caps(-1, full_caps);
+  eb_tile_log("authid raised to ShellCore (was 0x%llx)",
+              (unsigned long long)old_authid);
+
+  int err = -1;
+  uint32_t handle = 0;
+  int hrc = kernel_dynlib_handle(-1, "libSceAppInstUtil.sprx",
+                                 &handle);
+  eb_tile_log("kernel_dynlib_handle rc=%d handle=0x%08x", hrc,
+              (unsigned)handle);
+  if (hrc != 0 || handle == 0) {
+    int res = 0;
+    int mid = sceKernelLoadStartModule(
+        "/system/common/lib/libSceAppInstUtil.sprx", 0, NULL, 0,
+        NULL, &res);
+    eb_tile_log("LoadStartModule mid=%d res=%d", mid, res);
+    hrc = kernel_dynlib_handle(-1, "libSceAppInstUtil.sprx",
+                               &handle);
+    eb_tile_log("handle after load rc=%d handle=0x%08x", hrc,
                 (unsigned)handle);
-    if (hrc == 0 && handle != 0) {
-      p_title_dir = (int (*)(const char *, const char *, void *))
-          kernel_dynlib_resolve(-1, handle, "Wudg3Xe3heE");
-      eb_tile_log("resolve TitleDir fn=%p", (void *)p_title_dir);
-    }
-    if (p_title_dir) {
-      err = p_title_dir("ELFB00001", "/user/app/", NULL);
-      eb_tile_log("TitleDir rc=0x%08x (%d)", err, err);
-    }
-    if (!p_title_dir || err) {
-      err = sceAppInstUtilAppInstallAll(NULL);
-      eb_tile_log("InstallAll rc=0x%08x (%d)", err, err);
-    }
-    sceAppInstUtilTerminate();
-    eb_tile_log("sceAppInstUtilTerminate() done");
   }
+  if (hrc == 0 && handle != 0) {
+    int (*p_init)(void) = (int (*)(void))kernel_dynlib_resolve(
+        -1, handle, EB_NID_INIT);
+    int (*p_term)(void) = (int (*)(void))kernel_dynlib_resolve(
+        -1, handle, EB_NID_TERMINATE);
+    int (*p_title_dir)(const char *, const char *, void *) =
+        (int (*)(const char *, const char *, void *))
+            kernel_dynlib_resolve(-1, handle, EB_NID_TITLEDIR);
+    int (*p_install_all)(void *) =
+        (int (*)(void *))kernel_dynlib_resolve(
+            -1, handle, EB_NID_INSTALLALL);
+    eb_tile_log("resolve init=%p term=%p titledir=%p installall=%p",
+                (void *)p_init, (void *)p_term,
+                (void *)p_title_dir, (void *)p_install_all);
+    if (p_init) {
+      err = p_init();
+      eb_tile_log("Initialize rc=0x%08x (%d)", err, err);
+      if (!err) {
+        if (p_title_dir) {
+          err = p_title_dir("ELFB00001", "/user/app/", NULL);
+          eb_tile_log("TitleDir rc=0x%08x (%d)", err, err);
+        }
+        if ((!p_title_dir || err) && p_install_all) {
+          err = p_install_all(NULL);
+          eb_tile_log("InstallAll rc=0x%08x (%d)", err, err);
+        }
+        if (p_term) {
+          p_term();
+          eb_tile_log("Terminate done");
+        }
+      }
+    } else {
+      eb_tile_log("abort: Initialize NID did not resolve");
+    }
+  } else {
+    eb_tile_log("abort: libSceAppInstUtil.sprx not loadable");
+  }
+
+  kernel_set_ucred_authid(-1, old_authid);
+  kernel_set_ucred_caps(-1, old_caps);
+  eb_tile_log("authid/caps restored");
 
   char msg[192];
   if (!err) {

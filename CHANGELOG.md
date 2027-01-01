@@ -1,5 +1,40 @@
 # Elf Bucket — Changelog
 
+## v0.4.4 No auto-browser + process name (2027-01-01)
+
+- Starting Elf Bucket from Payload Manager no longer auto-opens
+  the TV browser: it just starts running and shows a
+  notification. The Media tile icon is the door that opens the
+  UI (tile registration proven on console in v0.4.3).
+- Clicking Elf Bucket again while it is already running only
+  shows a calm "already running" notification — no browser
+  opens, no second instance stacks.
+- The process now names itself `elf-bucket` in process lists
+  instead of the generic `payload.elf`.
+- Dynamic tile registration, manual Start/Stop for non-core
+  payloads, and hidden/locked core ELFs are unchanged.
+- Compile clean `-Wall -Werror`, unit tests ALL PASS.
+  257,744 bytes, SHA-256 `eb9149e5582dc5e7f0af040d3eedd0b3994e54ad5ba152c6a26917504da94f7a`.
+
+## v0.4.3 Dynamic tile registration (2027-01-01)
+
+- Removed the static AppInstUtil link that stopped the v0.4.2
+  build before its server started on FW 14.00. Tile
+  registration is fully dynamic in a detached thread after the
+  server is listening; failure is logged and never takes the
+  bucket down.
+- Console-proven: first run registers the ELFB00001 Media tile,
+  the icon appears in the Media tab, and clicking it opens the
+  UI.
+
+## v0.4.2 Media tile merged in (2027-01-01)
+
+- One ELF only: the Media tile installer is merged into Elf
+  Bucket. First run writes and registers its own ELFB00001
+  tile; no separate installer payload.
+- Note: this build stopped before its server started on
+  FW 14.00; use v0.4.3 or newer.
+
 ## v0.4.1 Polish (2027-01-01)
 - QR image responsive: `#qr-img` gets `max-width:100%;height:auto` so it does
   not crowd the sidebar padding at 176px width.
