@@ -1,5 +1,20 @@
 # Elf Bucket — Changelog
 
+## v0.4.5 Tile-thread fix (2027-01-01)
+
+- Fixes fresh-install Media tile registration hanging in
+  v0.4.4: disabling auto-browser had also dropped the
+  System/User Service link and initialization that tile
+  registration needs. Both are restored; UserService is
+  initialized in the tile thread before registration.
+- No-auto-browser behaviour kept: starting from Payload
+  Manager only starts the server + notification; the Media
+  tile icon opens the UI. Process name `elf-bucket` kept.
+- Dynamic tile registration, manual Start/Stop for non-core
+  payloads, and hidden/locked core ELFs are unchanged.
+- Compile clean `-Wall -Werror`, unit tests ALL PASS.
+  257,792 bytes, SHA-256 `6d51b1c89efe15d0bb16a1acf38094d5a967bbb12747c08f30db0c45b0e4e246`.
+
 ## v0.4.4 No auto-browser + process name (2027-01-01)
 
 - Starting Elf Bucket from Payload Manager no longer auto-opens
@@ -18,22 +33,50 @@
 
 ## v0.4.3 Dynamic tile registration (2027-01-01)
 
-- Removed the static AppInstUtil link that stopped the v0.4.2
-  build before its server started on FW 14.00. Tile
-  registration is fully dynamic in a detached thread after the
-  server is listening; failure is logged and never takes the
-  bucket down.
-- Console-proven: first run registers the ELFB00001 Media tile,
-  the icon appears in the Media tab, and clicking it opens the
-  UI.
+- Removed static `-lSceAppInstUtil` from main: the v0.4.2 build
+  STOPped before its server started on FW 14.00 (clean console
+  test). No DT_NEEDED on libSceAppInstUtil.sprx anymore.
+- Tile registration is fully dynamic in a detached thread after
+  listen: credentials raised/restored around loading the sprx and
+  resolving Initialize/Terminate/TitleDir/InstallAll by NID;
+  failure is logged and never takes the bucket down.
+- Non-core payloads stay unlocked (manual Start/Stop); only core
+  ELFs stay hidden/locked.
+- Compile clean `-Wall -Werror`, unit tests ALL PASS.
+  249,832 bytes, SHA-256
+  `e20da605186c75a0b909ed585c40ece0459cd3d66042fee75009ca435078c35d`.
 
-## v0.4.2 Media tile merged in (2027-01-01)
+## v0.4.2 Merged tile (2027-01-01, not yet console-tested)
+- One ELF only (user): Agy's tile installer merged into main
+  (`src/tile.h`). First run writes param.json + pink bucket icon0.png
+  (embedded, design shown to user 31 Dec) to
+  `/user/app/ELFB00001/sce_sys/` and registers ELFB00001 in a detached
+  thread after the server is listening, so tile failure/hang never
+  takes the bucket down. Marker `/data/elf-bucket-tile.done` makes it
+  once-only; log `/data/elf-bucket-tile-install.log`. Static imports
+  only Initialize/Terminate/AppInstallAll; TitleDir dynamic
+  (NID Wudg3Xe3heE), fallback AppInstallAll. No separate installer ELF.
+- Non-core payloads unlocked: manual Start/Stop; only core ELFs stay locked/hidden.
+- Build: 249,936 bytes, SHA-256
+  `1bd17034752a30cffcffbdd883bedbf7432bea4c870fc6c7fe49a5e6c1808f3c`.
+  Unit tests pass incl. locked-is-core-only.
+- Not deployed to PS5; console test with user: tile registers, icon
+  in Media tab, click opens 127.0.0.1:8717.
 
-- One ELF only: the Media tile installer is merged into Elf
-  Bucket. First run writes and registers its own ELFB00001
-  tile; no separate installer payload.
-- Note: this build stopped before its server started on
-  FW 14.00; use v0.4.3 or newer.
+## Publication (2027-01-01)
+- Repo published: https://github.com/baliboyish/Elf-Bucket (source v0.4.1
+  on `main`, README with tagline and preview `docs/preview.png`).
+- GitHub release **v0.4.1** with `elf-bucket-v0.4.1.elf` attached
+  (200,184 bytes, SHA-256
+  `760f2a4bd6636ccc5a7a35144b7ee6d7575b8689b8951946f519e7f46a179a0c`):
+  https://github.com/baliboyish/Elf-Bucket/releases/tag/v0.4.1
+- Payload Manager Custom Source added by Gemini: `payloads.json`
+  (commit `73f8508`) pointing at the v0.4.1 release; paste
+  `https://raw.githubusercontent.com/baliboyish/Elf-Bucket/main/payloads.json`
+  in Payload Manager Settings → Manage Sources → Add Source. Future
+  releases update `version`/`filename`/`url`/`checksum`/`last_update`.
+- Preview image `docs/preview.png` (1600×900, real UI render) added to
+  the workspace and the Drive folder.
 
 ## v0.4.1 Polish (2027-01-01)
 - QR image responsive: `#qr-img` gets `max-width:100%;height:auto` so it does
@@ -80,3 +123,6 @@
 - Media tile ELFB00001 files installed but registration never succeeded
   (installer died on load; library load hangs) — tile route parked,
   Payload Manager auto-open is the proven door.
+
+## License 2027-01-01
+- LICENSE GPLv3 resmi ditambahkan ke root repo baliboyish/Elf-Bucket, commit 7770f9c01540643f8c782df37d1f8eafefb0fea4. Klaim README GPLv3+ sekarang lengkap.

@@ -19,6 +19,14 @@
    (fflush+fsync) to /data/elf-bucket-tile-install.log. */
 #include "tile_icon.h"
 
+/* Linked (Makefile, v0.4.5): UserService must be present and
+   initialized before AppInstUtil registration, exactly as in
+   the console-proven v0.4.3 (where auto-browser launch did it).
+   v0.4.4 removed both the link and the init together with
+   auto-browser and STOPped in LoadStartModule. Initializing
+   UserService does not open any browser. */
+int sceUserServiceInitialize(void *);
+
 /* Dynamic only: resolved by NID at runtime, never linked. */
 int sceKernelLoadStartModule(const char *path, size_t args,
                              const void *argp, unsigned int flags,
@@ -121,6 +129,11 @@ static void *eb_tile_thread(void *arg) {
     return NULL;
   }
 
+  /* v0.4.5: initialize UserService first, normal credentials,
+     as v0.4.3's browser launch did before registration. */
+  int usrc = sceUserServiceInitialize(0);
+  eb_tile_log("UserServiceInitialize rc=%d", usrc);
+
   /* Fully dynamic registration. Raise credentials first
      (ShellCore authid + full caps, ftpsrv pattern), load the
      sprx, resolve by NID. Restore credentials afterwards. */
@@ -142,6 +155,7 @@ static void *eb_tile_thread(void *arg) {
               (unsigned)handle);
   if (hrc != 0 || handle == 0) {
     int res = 0;
+    eb_tile_log("calling LoadStartModule libSceAppInstUtil.sprx");
     int mid = sceKernelLoadStartModule(
         "/system/common/lib/libSceAppInstUtil.sprx", 0, NULL, 0,
         NULL, &res);

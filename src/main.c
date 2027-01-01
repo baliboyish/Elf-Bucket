@@ -8,12 +8,17 @@
    stopped here. Phone pairing is by QR code shown only on the TV
    (loopback): scanning stores a random session token on the phone,
    no typing. TV browser POSTs are waived on loopback with CSRF guards.
+   v0.4.5: tile-thread fix. v0.4.4 dropped the
+   SceSystemService/SceUserService link + UserService init
+   together with auto-browser and STOPped inside
+   LoadStartModule(AppInstUtil) on fresh install; v0.4.5 keeps
+   the console-proven v0.4.3 load environment (libs linked,
+   UserService initialized in the tile thread) while still
+   never auto-opening the browser.
    v0.4.4 (user, 1 Jan 2027): starting from Payload Manager only
    starts the server + notification, no auto-open browser; the
    Media tile icon opens the UI. The process names itself
-   "elf-bucket" (thr_set_name, the ftpsrv/pldmgr way — the SDK
-   stub libs have no setproctitle symbol to link) plus a
-   best-effort KERN_PROC_ARGS proctitle write. v0.4.2: one ELF
+   "elf-bucket" (thr_set_name, the ftpsrv/pldmgr way). v0.4.2: one ELF
    only — the Media
    tile installer is merged in (src/tile.h): first run writes +
    registers ELFB00001 itself, in a detached thread after listen,
@@ -1069,8 +1074,9 @@ int main(void) {
      the KERN_PROC_ARGS sysctl setproctitle itself uses. Both are
      best-effort: naming must never stop the bucket. */
   syscall(SYS_thr_set_name, -1, "elf-bucket");
-  { int oid[4] = {CTL_KERN, KERN_PROC, KERN_PROC_ARGS, (int)getpid()};
-    sysctl(oid, 4, NULL, NULL, "elf-bucket", sizeof "elf-bucket"); }
+  /* v0.4.5: the KERN_PROC_ARGS proctitle write from v0.4.4 is
+     gone. thr_set_name alone proved the "elf-bucket" process
+     name on console; writing argv memory is needless risk. */
   step_notify("Elf Bucket debug 0/6: main entered");
   signal(SIGPIPE, SIG_IGN);
   /* Escape the payload sandbox root so /data etc. are visible

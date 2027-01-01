@@ -19,8 +19,18 @@ CFLAGS := -Wall -Werror -Os
 # Legacy auto-open variant: make AUTO_BROWSER=1
 AUTO_BROWSER ?= 0
 ifeq ($(AUTO_BROWSER),1)
-CFLAGS += -DEB_AUTO_BROWSER=1 -lSceSystemService -lSceUserService
+CFLAGS += -DEB_AUTO_BROWSER=1
 endif
+# ALWAYS link SceSystemService/SceUserService (v0.4.5): v0.4.4
+# dropped them together with auto-browser and the tile thread
+# then STOPped inside sceKernelLoadStartModule(AppInstUtil)
+# before logging a return (fresh-install console test, 1 Jan
+# 2027; process STOP, port 8717 dead). v0.4.3, which registered
+# the tile cleanly (InstallAll rc=0), had both as DT_NEEDED and
+# UserService initialized before registration. Keep that proven
+# load environment; not auto-opening the browser is behaviour,
+# not a reason to change the link line.
+CFLAGS += -lSceSystemService -lSceUserService
 all: $(ELF)
 src/ui.h: assets/ui.html
 	python3 -c "import pathlib; d=pathlib.Path('assets/ui.html').read_bytes(); \
