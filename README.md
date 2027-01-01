@@ -4,7 +4,7 @@
 
 ![Elf Bucket UI](docs/preview.png)
 
-![Elf Bucket running on a PS5](docs/screenshot-ps5.png)
+![Elf Bucket running on a PS5](docs/screenshot-ps5.jpg)
 
 *Elf Bucket open in the PS5 browser, straight from the Media tab icon.*
 
