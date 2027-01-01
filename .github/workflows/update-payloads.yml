@@ -1,18 +1,24 @@
 name: Update payloads.json on release
+
 on:
   release:
-    types: [published]
+    types: [published, edited]
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to sync payloads.json to (e.g. v0.4.2)"
-        required: true
+        description: "Release tag to sync payloads.json to (blank = latest release)"
+        required: false
         type: string
+
 permissions:
   contents: write
+
 concurrency:
   group: update-payloads-json
   cancel-in-progress: false
+
 jobs:
   update-payloads:
     runs-on: ubuntu-latest
@@ -21,24 +27,28 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+
       - name: Sync payloads.json to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           set -euo pipefail
-          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > /tmp/release.json
+          if [ -n "${TAG:-}" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > /tmp/release.json
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/releases/latest" > /tmp/release.json
+          fi
           python3 - <<'PY'
-          import hashlib, json, os, urllib.request
+          import hashlib, json, urllib.request
           with open("/tmp/release.json", encoding="utf-8") as fh:
               release = json.load(fh)
           assets = release.get("assets") or []
-          if not assets:
-              raise SystemExit("Release has no assets; payloads.json left unchanged.")
-          def is_elf(asset):
-              name = asset["name"].lower()
-              return name.endswith(".elf") or "elf" in name
-          asset = next((a for a in assets if is_elf(a)), assets[0])
+          elf_assets = [a for a in assets if a["name"].lower().endswith(".elf")]
+          if not elf_assets:
+              names = ", ".join(a["name"] for a in assets) or "(none)"
+              raise SystemExit("Release has no .elf asset (found: " + names + "); rename the asset to end in .elf, then re-run this workflow. payloads.json left unchanged.")
+          asset = elf_assets[0]
           url = asset["browser_download_url"]
           digest = hashlib.sha256()
           request = urllib.request.Request(url, headers={"User-Agent": "elf-bucket-payloads-updater"})
@@ -58,6 +68,7 @@ jobs:
               fh.write("\n")
           print(f"payloads.json -> {entry['version']} {entry['filename']} sha256={entry['checksum']}")
           PY
+
       - name: Commit payloads.json if it changed
         run: |
           set -euo pipefail
@@ -68,7 +79,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add payloads.json
-          git commit -m "Update payloads.json to ${TAG:-latest release}"
+          git commit -m "Update payloads.json to latest release"
           git push origin main
-        env:
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
