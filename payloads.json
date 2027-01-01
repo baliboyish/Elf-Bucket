@@ -4,13 +4,13 @@
     {
       "id": "elf-bucket",
       "name": "Elf Bucket",
-      "filename": "Elf.Bucket.v0.4.4.elf",
-      "url": "https://github.com/baliboyish/Elf-Bucket/releases/download/v0.4.4/Elf.Bucket.v0.4.4.elf",
-      "version": "v0.4.4",
+      "filename": "Elf.Bucket.v0.4.5.elf",
+      "url": "https://github.com/baliboyish/Elf-Bucket/releases/download/v0.4.5/Elf.Bucket.v0.4.5.elf",
+      "version": "v0.4.5",
       "last_update": "2027-01-01",
       "category": "Tools",
       "description": "Every ELF on your PS5, one bucket. Auto-detects ELFs from Payload Manager, AniketosHEN Toolbox and HDD with honest status, single-instance guard, QR phone pairing, and a Media tile icon.",
-      "checksum": "eb9149e5582dc5e7f0af040d3eedd0b3994e54ad5ba152c6a26917504da94f7a",
+      "checksum": "6d51b1c89efe15d0bb16a1acf38094d5a967bbb12747c08f30db0c45b0e4e246",
       "author": "baliboyish",
       "details_url": "https://raw.githubusercontent.com/baliboyish/Elf-Bucket/main/README.md",
       "source": "https://github.com/baliboyish/Elf-Bucket"
